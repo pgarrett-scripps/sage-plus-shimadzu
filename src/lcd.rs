@@ -296,6 +296,12 @@ fn parse_mass_parameters(b: &[u8]) -> Result<ScanEvent> {
     if intensity_divisor == 0 {
         return Err(malformed("scan event intensity divisor is 0"));
     }
+    if intensity_divisor % 2 == 0 {
+        // raw * 100 / divisor can then end in exactly .5; the vendor's tie rule is unknown
+        return Err(unsupported(format!(
+            "intensity divisor {intensity_divisor} is even; only odd divisors (no rounding ties) were verified"
+        )));
+    }
     let window = (one(80, "window start")?, one(90, "window end")?);
     Ok(ScanEvent {
         intensity_divisor,
@@ -425,8 +431,8 @@ fn records(b: &[u8], size: usize, what: &str) -> Result<usize> {
 impl LcdFile {
     /// Opens `path` and checks every precondition the reader was verified under.
     pub fn open(path: &Path) -> Result<Self> {
-        let mut c = cfb::open(path)
-            .map_err(|e| malformed(format!("not an OLE2 compound file ({e})")))?;
+        let mut c =
+            cfb::open(path).map_err(|e| malformed(format!("not an OLE2 compound file ({e})")))?;
         if !c.is_storage("/QTFL RawData") {
             let variant = if c.is_storage("/TTFL Raw Data") {
                 "IT-TOF (TTFL Raw Data)"
@@ -441,9 +447,8 @@ impl LcdFile {
                 "only LCMS-9030 Q-TOF data (QTFL RawData) is supported; this file holds {variant}"
             )));
         }
-        let stream_len = |c: &mut cfb::CompoundFile<File>, p: &str| {
-            c.entry(p).map(|e| e.len()).unwrap_or(0)
-        };
+        let stream_len =
+            |c: &mut cfb::CompoundFile<File>, p: &str| c.entry(p).map(|e| e.len()).unwrap_or(0);
         if stream_len(&mut c, "/QTFL RawData/DDA") != 0 {
             return Err(unsupported(
                 "data-dependent MS/MS acquisitions (QTFL RawData/DDA) are not supported: no oracle fixture has MS2 spectra",
@@ -912,11 +917,14 @@ mod tests {
 
     #[test]
     fn filetime_wall_clock() {
-        let fp = b"<dwLowDateTime>1545337096</dwLowDateTime><dwHighDateTime>30630377</dwHighDateTime>";
+        let fp =
+            b"<dwLowDateTime>1545337096</dwLowDateTime><dwHighDateTime>30630377</dwHighDateTime>";
         // 2017-11-20T10:21:42 (fixture)
         assert_eq!(parse_analysis_date(fp), Some(1_511_173_302));
         assert_eq!(
-            parse_analysis_date(b"<dwLowDateTime>0</dwLowDateTime><dwHighDateTime>0</dwHighDateTime>"),
+            parse_analysis_date(
+                b"<dwLowDateTime>0</dwLowDateTime><dwHighDateTime>0</dwHighDateTime>"
+            ),
             None
         );
     }
