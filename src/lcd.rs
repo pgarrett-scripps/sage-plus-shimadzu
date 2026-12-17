@@ -1,7 +1,7 @@
 // Reimplemented from black-box study of LabSolutions .lcd data files compared with the oracle's
 // output (pwiz msconvert 3.0.26121, ed8dc8a, vendor reader). No vendor code, SDK or DLL was used,
 // opened or analysed, and no code was taken from other readers. Every rule below is recorded with
-// the fixture it was observed on in docs/differences/reader-shimadzu.md; anything not observed
+// the fixture it was observed on in docs/differences.md; anything not observed
 // there fails closed with Error::Unsupported.
 
 //! Replacement for pwiz's vendor API layer (`ShimadzuReader`) for one .lcd variant: LCMS-9030
@@ -10,7 +10,7 @@
 //! Fixture: `10nmol_Negative_MS_ID_ON_055.lcd` (pwiz `Reader_Shimadzu_Test.data`), called
 //! "the fixture" below.
 
-use msc_io::{Error, Result};
+use crate::{Error, Result};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;

@@ -1,0 +1,31 @@
+[package]
+name = "sage-plus-shimadzu"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Pure-Rust reader for Shimadzu LabSolutions .lcd (LCMS-9030 Q-TOF) mass spectrometry files, moved from msconvert-rs's clean-room decoder."
+authors = ["Patrick Garrett", "Sage Plus contributors"]
+license = "Apache-2.0"
+repository = "https://github.com/pgarrett-scripps/sage-plus-shimadzu"
+readme = "README.md"
+keywords = ["mass-spectrometry", "shimadzu", "lcd", "proteomics", "q-tof"]
+categories = ["parser-implementations", "science"]
+include = ["src/**", "tests/**", "docs/**", "Cargo.toml", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md"]
+
+[lib]
+name = "sage_plus_shimadzu"
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# OLE2 compound-file container of .lcd files (MIT, https://github.com/mdsteele/rust-cfb).
+cfb = "0.16"
+
+[dev-dependencies]
+# Decoding the ProteoWizard reference mzML in tests/public_fixtures.rs only.
+base64 = "0.22"
+miniz_oxide = "0.8"

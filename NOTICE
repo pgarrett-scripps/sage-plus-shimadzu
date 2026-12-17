@@ -1,0 +1,15 @@
+sage-plus-shimadzu
+
+The .lcd decoder (src/lcd.rs) and docs/differences.md were moved from msconvert-rs
+(https://github.com/pgarrett-scripps/msconvert-rs, crates/reader-shimadzu at commit
+94b5184), Copyright 2026 the MSConvert RS contributors, licensed under the Apache License,
+Version 2.0. Their history is kept in this repository.
+
+The decoder is a clean-room reimplementation written from the data streams of public
+ProteoWizard test files next to the output of ProteoWizard msconvert
+(https://github.com/ProteoWizard/pwiz, Apache-2.0). No Shimadzu SDK, DLL or vendor source
+was used, opened or analysed, and no code was taken from other readers.
+
+The OLE2 container is read with the cfb crate (MIT, https://github.com/mdsteele/rust-cfb).
+
+Shimadzu Corporation is not affiliated with or endorsing this project.
