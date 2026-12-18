@@ -395,6 +395,8 @@ pub struct QtofSpectrum {
     pub profile: (Vec<f64>, Vec<f64>),
     /// Centroid points (m/z, intensity).
     pub centroid: (Vec<f64>, Vec<f64>),
+    /// Selected ion m/z of an MS2 scan (pwiz `getPrecursorInfo`); `None` for MS1.
+    pub precursor_mz: Option<f64>,
 }
 
 /// An open QTFL .lcd file (pwiz `ShimadzuReader`).
@@ -836,6 +838,7 @@ impl LcdFile {
             sum_y: sum_y as f64,
             profile: (p_mz, p_int),
             centroid: (c_mz, c_int),
+            precursor_mz: None,
         })
     }
 

@@ -5,5 +5,15 @@
     "10nmol_Negative_MS_ID_ON_055.mzML": "cf0e2181b988023c348a53e885a613439d7c59e184c3cc3f5aa3594639ecab51",
     "10nmol_Negative_MS_ID_ON_055-centroid.mzML": "0bef2f773d785b3bf39a1d0121707958cb5b331d9a522834f7cefb7a61343b44",
     "20140312_六mix_column_1 (scheduled) 一个试.lcd": "7dd1733dba96a3517919e873721aab07e7af6d6808a500717a1ada2282e49d40"
+  },
+  "urls": {
+    "QC_2_1_DDA_pos_P2_pos_047.lcd": {
+      "url": "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13204/FILES/RAW_FILES/QC_2_1_DDA_pos_P2_pos_047.lcd",
+      "sha256": "c5cdf9e2bebdfb399520e9d0320f16dfbfa5ad43c101a9f83c380502e1be8941"
+    },
+    "QC_2_1_DDA_P2_neg_095.lcd": {
+      "url": "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13204/FILES/RAW_FILES/QC_2_1_DDA_P2_neg_095.lcd",
+      "sha256": "6a20bf09194598f33c39959f38a31a8f673c4452c3560ba7b55408f08d5a5b04"
+    }
   }
 }

@@ -29,3 +29,4 @@ cfb = "0.16"
 # Decoding the ProteoWizard reference mzML in tests/public_fixtures.rs only.
 base64 = "0.22"
 miniz_oxide = "0.8"
+sha2 = "0.10"
