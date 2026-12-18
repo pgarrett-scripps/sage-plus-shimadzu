@@ -57,12 +57,14 @@ Every rule below was observed on the fixture against the oracle's output. Stream
   bin k has t = k·2^32 / 1e12. The vendor reports m/z as `round(m/z·1e4)·1e-4`, which is bit-identical to the
   oracle. Tables 1 and 2 miss the oracle by up to 2.6e-5 and 1.3e-2 relative. The SDK's way of choosing the
   third table is not known.
-- **Intensity.** Reported intensity = round(raw · 100 / D), where D = field 140 of the single scan event in
+- **Intensity.** Reported intensity = round(raw · 100 / D), where D = field 140 of the scan's event in
   `Mass Parameters` (1579 here; the stream is a 64-byte `CQTFLParameters` header, then the same
-  wire format). Ties cannot occur because D is odd. Every centroid and profile value matches.
-- **Profile data.** After a 1360-byte prefix (not interpreted), 24-bit tokens run from bin `start·512` to
-  `end·512`:
-  - A token with bit 23 set skips (value & 0x7FFFFF) + 1 bins.
+  wire format). Ties cannot occur unless 8 divides D (raw·100/D ends in .5 only then). Every centroid and
+  profile value matches.
+- **Profile data.** After a prefix of 16 + (2 bytes per 512-bin block, padded to a multiple of 16) bytes
+  (1360 here for 666 blocks; content not interpreted), 24-bit tokens run from bin `start·512` to `end·512`:
+  - A token with bit 23 set is a repeat: (v & 0xFF) + 1 bins of intensity (v >> 8) & 0x7FFF. Intensity 0
+    means empty bins (the fixture only has these, as 0x8000FF = 256 empty bins and shorter ones).
   - Any other token v is followed by v + 1 intensities for consecutive bins.
   - The stream ends exactly at the end bin. 0 to 3 zero bytes of padding follow.
   - The raw sum equals `Profile TIC` in all 150 scans, and the reader checks this on every scan.
@@ -88,6 +90,49 @@ Every rule below was observed on the fixture against the oracle's output. Stream
     wall-clock value truncated to seconds with `Z`: 2017-11-20T10:21:42Z.
   - Polarity is negative and the MS level is 1 (codes above, `DDA` stream empty).
 
+## Data-dependent MS/MS (DDA)
+
+Fixtures: MetaboLights MTBLS13204 (CC0) QC runs `QC_2_1_DDA_pos_P2_pos_047.lcd` (positive, 13073 scans, 330
+MS2) and `QC_2_1_DDA_P2_neg_095.lcd` (negative, 13104 scans, 484 MS2), LCMS-9030, 11 scan events (one MS1
+survey and 10 dependent MS2 events). Oracle: pwiz msconvert 3.0.26121 (ed8dc8a), default and `peakPicking
+vendor msLevel=1-`. Every scan of both runs matches: profile and centroid arrays bit for bit, scan time, base
+peak, TIC, scan window, MS level, polarity and precursor m/z (`tests/dda_fixtures.rs`). The rules found there,
+in addition to the ones above:
+
+- **Scan events.** `Mass Parameters` field 120 holds one record per event: field 10 an event id, 30 the MS
+  level, 20 = 1 for positive polarity (absent: negative), 140 the intensity divisor, 80/90 the window (MS1
+  50-700, MS2 40-700 here). Top-level field 80 maps event id (10) to event number (20); a single-event file
+  has no map and its event is number 1. Divisors are 194 (MS1) and 94 (MS2): even, but not multiples of 8,
+  so no ties.
+- **Index.** Index records hold offset, cycle index (0x08, 0-based), scan index (0x10) and event number
+  (0x14). Scan headers hold the 1-based cycle number at 0x00 and codes (event, MS level, unknown 0 or 2,
+  profile flag) at 0x1C. A cycle is one survey scan and its dependent scans.
+- **Centroid widths.** The centroid intensity width (header 0x24) is chosen per scan: 1, 2 or 4 bytes.
+- **Profile tokens.** The DDA runs use repeats with non-zero intensity. The vendor reports only the first and
+  last bin of a repeat as points (a 3-bin repeat of 63 gives 2 points). Runs that lie wholly outside the
+  event's window (below 40 on MS2 scans) are dropped and are not in `Profile TIC`; a run across the edge was
+  not observed and fails closed.
+- **Empty scans.** A scan with no centroids has a zero base peak in its header; the vendor reports base peak
+  m/z 0, intensity 0, TIC 0, and the profile of its runs (none, or one) between the window ends.
+- **Base peak.** The first (lowest m/z) centroid of highest reported intensity. When two raw intensities round
+  to the same value this differs from the header's base peak (8 scans of the positive run, 2 of the negative).
+- **Mass correction.** Both runs were recalibrated after acquisition against a NaI calibration file
+  (`Mass Data Processing/Mass Correction Parameter`). `Mass Data Load Format/Mass Correction Cache` field 30
+  holds the result per polarity (10 positive, 20 negative): field 10 = {10: c0, 20: c1} as doubles. The
+  m/z of raw time t is then (a + b·(c0 + c1·t)/1e12)², with a, b fitted to the **first** calibration table
+  of the polarity (not the third, which the uncorrected fixture uses). This reproduces all 152,932 centroid
+  and 936,034 profile points of both runs; no table fits without the correction.
+- **Precursors.** `QTFL RawData/DDA`: field 10 per survey, each with field 60 per dependent scan {10: event,
+  20: rt ms, 30: scan number, 40: survey cycle number, 70: {10: precursor m/z·1e9, 20: raw intensity of the
+  survey peak}}. The reported precursor m/z (pwiz `PrecursorMzList[0]`) is:
+  - when 70.20 is present: the m/z of the survey scan's centroid with that raw intensity, nearest 70.10
+    (unique in all cases; 699 scans);
+  - otherwise: 70.10 / 1e9 rounded to 4 decimals (115 scans).
+  The survey scan is the MS1 scan of cycle 40. Every MS2 scan has exactly one DDA record.
+- **TIC chromatogram.** `Centroid SumTIC` has one record per MS1 scan (rt, MS1 ordinal, TIC). The oracle's TIC
+  has 13283 points for the positive run's 13073 scans; the rule is unknown, so the TIC of a file with MS2
+  scans fails closed.
+
 ## Differences from pwiz
 
 - **startTimeStamp time zone.** pwiz passes `adjustUnknownTimeZonesToHostTimeZone` to the SDK. The oracle ran on
@@ -95,6 +140,10 @@ Every rule below was observed on the fixture against the oracle's output. Stream
   on a non-UTC host pwiz may write a different instant.
 - **Missing TIC.** pwiz silently omits the TIC when the SDK cannot give one. The clone fails instead when it
   cannot verify the TIC (see below), so a missing TIC never looks like the vendor case.
+- **Precursor charge.** pwiz reports charge 1 on 13 of the negative run's 484 MS2 scans and none elsewhere. It
+  comes from the SDK's DDA precursor list (`SurveyList[0]` only); top-level field 40 = 1 of a DDA survey
+  record marks 46 candidates, but which 13 get a charge is not derivable from the streams. The reader reports
+  no charge.
 
 ## Fail-closed list (Error::Unsupported, with the reason)
 
@@ -104,18 +153,22 @@ Every rule below was observed on the fixture against the oracle's output. Stream
   - triple-quadrupole SRM and single-quadrupole files (for example the pwiz `20140312_六mix_column_1 (scheduled)
     一个试.lcd`, whose 144 SRM chromatograms are therefore not produced);
   - PDA-only files.
-- Data-dependent MS/MS (a non-empty `DDA` stream), so no MS2 spectra and no precursors.
-- More than one scan event, or an index record with event ≠ 1.
-- Scan header codes other than (1, 1, 2, 1/0): other segments, events, MS levels and positive polarity.
-- Profile value width ≠ 3, or centroid intensity width ≠ 4.
-- A number of negative-mode calibration tables other than 3, or fewer than 2 calibrant points.
-- An even intensity divisor D: raw·100/D could then end in exactly .5, and the vendor's rounding of ties is
-  unknown.
+- MS2 scans without a `DDA` record (not data-dependent), MS levels above 2, or a DDA precursor whose survey
+  scan has no single centroid of the recorded intensity.
+- An event polarity field other than absent or 1; an event the index uses that `Mass Parameters` does not
+  define.
+- Scan header codes other than (event, MS level, 0 or 2, profile flag).
+- Profile value width ≠ 3, or centroid intensity width not 1, 2 or 4.
+- A polarity in use without exactly 3 calibration tables, or fewer than 2 calibrant points; mass-correction
+  terms other than the linear c0 + c1·t.
+- An intensity divisor D divisible by 8: raw·100/D could then end in exactly .5, and the vendor's rounding of
+  ties is unknown.
 - Within a scan, each of these was never observed:
-  - a scan with no centroid peaks or no profile runs;
-  - a profile run touching the window edge;
+  - centroid peaks without profile runs;
+  - a profile run touching or crossing the window edge;
   - two runs separated by exactly one empty bin;
   - a raw intensity that rounds to 0.
+- TIC of a file with MS2 scans.
 - TIC when `Mass Data Load Format/Profile Load Parameter` differs from the fixture's bytes. It probably holds
   the chromatogram smoothing settings, so the smoothing would be unknown.
 - TIC with `globalChromatogramsAreMs1Only`. msconvert cannot set this option (it is API-only), so the oracle

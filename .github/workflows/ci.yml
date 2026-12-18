@@ -56,7 +56,7 @@ jobs:
       # Public ProteoWizard Shimadzu fixtures, downloaded and SHA-256 checked, compared
       # bit for bit with pwiz's own reference mzML.
       - run: python scripts/fetch_public_fixtures.py
-      - run: cargo test --locked -p sage-plus-shimadzu --test public_fixtures -- --ignored
+      - run: cargo test --locked -p sage-plus-shimadzu --tests -- --ignored
         env:
           SHIMADZU_PUBLIC_CORPUS: corpus/public
 

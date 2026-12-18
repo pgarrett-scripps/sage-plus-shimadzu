@@ -30,3 +30,8 @@ cfb = "0.16"
 base64 = "0.22"
 miniz_oxide = "0.8"
 sha2 = "0.10"
+
+# The DDA fixture tests decode ~26,000 scans; unoptimised they take minutes. Profiles of a
+# library do not apply to its dependents.
+[profile.dev]
+opt-level = 1

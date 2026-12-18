@@ -58,7 +58,7 @@ jobs:
       - run: cargo clippy --locked -p sage-plus-shimadzu --all-targets -- -D warnings
       - run: cargo test --locked -p sage-plus-shimadzu
       - run: python scripts/fetch_public_fixtures.py
-      - run: cargo test --locked -p sage-plus-shimadzu --test public_fixtures -- --ignored
+      - run: cargo test --locked -p sage-plus-shimadzu --tests -- --ignored
         env:
           SHIMADZU_PUBLIC_CORPUS: corpus/public
 

@@ -1,9 +1,10 @@
 //! Pure-Rust reader for Shimadzu LabSolutions `.lcd` files.
 //!
-//! Supported: LCMS-9030 Q-TOF data in the `QTFL RawData` storage, single scan event, MS1
-//! only, negative polarity: profile and centroid spectra, the TIC chromatogram and run
-//! metadata. Every other `.lcd` variant fails closed with [`Error::Unsupported`]. The rules
-//! and the fixture each was observed on are in `docs/differences.md`.
+//! Supported: LCMS-9030 Q-TOF data in the `QTFL RawData` storage, MS1 and data-dependent MS2
+//! (DDA), positive and negative polarity: profile and centroid spectra, precursor m/z of MS2
+//! scans, run metadata, and the TIC chromatogram of MS1-only files. Every other `.lcd` variant
+//! fails closed with [`Error::Unsupported`]. The rules and the fixture each was observed on are
+//! in `docs/differences.md`.
 //!
 //! The decoder was moved as is from msconvert-rs (`crates/reader-shimadzu/src/lcd.rs`), a
 //! clean-room reimplementation written from the files' data streams next to ProteoWizard
@@ -16,7 +17,13 @@
 //! for scan in 1..=lcd.scan_count() {
 //!     let s = lcd.spectrum(scan)?;
 //!     let (mz, intensity) = &s.centroid;
-//!     println!("scan={scan} rt={}s peaks={}", s.scan_time_ms / 1000.0, mz.len().min(intensity.len()));
+//!     println!(
+//!         "scan={scan} ms{} rt={}s precursor={:?} peaks={}",
+//!         lcd.ms_level(scan),
+//!         s.scan_time_ms / 1000.0,
+//!         s.precursor_mz,
+//!         mz.len().min(intensity.len())
+//!     );
 //! }
 //! # Ok(())
 //! # }
