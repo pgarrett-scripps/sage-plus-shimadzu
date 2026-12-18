@@ -23,4 +23,4 @@ for name, expected in manifest["files"].items():
     if hashlib.sha256(data).hexdigest() != expected:
         raise RuntimeError(f"Fixture digest mismatch: {name}")
     path.write_bytes(data)
-    print(f"Verified {name}")
+    print(f"Verified {name!a}")
